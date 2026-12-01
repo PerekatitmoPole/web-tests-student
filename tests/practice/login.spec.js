@@ -1,16 +1,19 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../fixtures/auth.fixture.js';
 import { studentEmail } from '../../helpers/studentEmail.js';
 import { LoginPopupPage } from '../../pages/loginPopupPage.js';
 import { MainPage } from '../../pages/mainPage.js';
+import { ProfilePage } from '../../pages/profilePage.js';
+import { RegistrationPage } from '../../pages/registrationPage.js';
 
-test.beforeEach(async ({ page }) => {
+async function openGuestLogin(page) {
   const mainPage = new MainPage(page);
   await mainPage.openHome();
-  await mainPage.openLoginPopup();
-});
+  await mainPage.openLogin();
+  return new LoginPopupPage(page);
+}
 
 test('пустая форма показывает ошибки email и пароля', async ({ page }) => {
-  const loginPopup = new LoginPopupPage(page);
+  const loginPopup = await openGuestLogin(page);
   await loginPopup.submit();
 
   await expect(loginPopup.emailError).toHaveText('Email обязателен');
@@ -18,7 +21,7 @@ test('пустая форма показывает ошибки email и пар�
 });
 
 test('поле email сохраняет введённое значение', async ({ page }) => {
-  const loginPopup = new LoginPopupPage(page);
+  const loginPopup = await openGuestLogin(page);
   const email = studentEmail();
   await loginPopup.fillEmail(email);
 
@@ -26,9 +29,21 @@ test('поле email сохраняет введённое значение', as
 });
 
 test('ссылка в форме входа открывает регистрацию', async ({ page }) => {
-  const loginPopup = new LoginPopupPage(page);
-  await loginPopup.goToRegistration();
+  const loginPopup = await openGuestLogin(page);
+  const registration = new RegistrationPage(page);
+  await loginPopup.openRegistration();
 
   await expect(page).toHaveURL('/auth/register');
-  await expect(page.getByRole('heading', { name: 'Регистрация', exact: true })).toBeVisible();
+  await expect(registration.heading).toBeVisible();
+});
+
+test('вход через API открывает профиль с email учебного аккаунта', async ({ authedPage, credentials }) => {
+  const mainPage = new MainPage(authedPage);
+  const profile = new ProfilePage(authedPage);
+  await mainPage.openHome();
+  await mainPage.openProfile();
+
+  await expect(authedPage).toHaveURL('/my/profile');
+  await expect(profile.email).toBeVisible();
+  await expect(profile.email).toHaveText(credentials.email);
 });
