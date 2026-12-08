@@ -7,8 +7,11 @@ export const test = base.extend({
     await use(loadCredentials());
   },
 
-  authedPage: async ({ request, page, baseURL, credentials }, use) => {
-    const auth = await login(request, credentials);
+  auth: async ({ request, credentials }, use) => {
+    await use(await login(request, credentials));
+  },
+
+  authedPage: async ({ page, baseURL, auth }, use) => {
     await applyAuthToLocalStorage(page, baseURL, auth);
     await use(page);
   },
